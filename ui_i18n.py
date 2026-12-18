@@ -7002,11 +7002,11 @@ def copy_output(text, language=None, wrap_lines=True):
     import streamlit.components.v1 as components
     text = str(text)
     light = st.session_state.get("light_mode", True)
-    paper, ink, line = ("#FFFCF7", "#25231F", "#35312C") if light else ("#191C23", "#F2EADD", "#D0C3B4")
+    paper, ink, line = ("#edf6ff", "#102449", "#b0c7df") if light else ("#112139", "#eef7ff", "#465875")
     height = min(480, max(140, (len(text.splitlines()) + len(text)//70) * 20 + 72))
     feedback = json.dumps({"copied": t("Көшірілді"), "failed": t("Мәтінді таңдаңыз да, көшіріңіз.")}, ensure_ascii=False)
     page = """<!doctype html><html lang="LOCALE"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{margin:0;background:PAPER;color:INK;font:13px monospace}section{border:1px solid LINE;padding:10px;box-sizing:border-box}header{display:flex;justify-content:flex-end;align-items:center;gap:10px;height:30px}button{font:13px monospace;border:1px solid LINE;background:PAPER;color:INK;padding:5px 10px;cursor:pointer}button:focus-visible{outline:2px solid INK}textarea{display:block;width:100%;height:TEXTHEIGHTpx;box-sizing:border-box;resize:none;border:0;padding:8px 0;background:PAPER;color:INK;font:13px/20px monospace;white-space:pre-wrap}</style>
+<style>body{margin:0;background:PAPER;color:INK;font:13px Inter,system-ui,sans-serif}section{border:1px solid LINE;border-radius:14px;padding:10px;box-sizing:border-box}header{display:flex;justify-content:flex-end;align-items:center;gap:10px;height:30px}button{font:13px Inter,system-ui,sans-serif;border:1px solid LINE;border-radius:14px;background:PAPER;color:INK;padding:5px 10px;cursor:pointer}button:focus-visible{outline:2px solid INK}textarea{display:block;width:100%;height:TEXTHEIGHTpx;box-sizing:border-box;resize:none;border:0;padding:8px 0;background:PAPER;color:INK;font:13px/20px Inter,system-ui,sans-serif;white-space:pre-wrap}</style>
 <section><header><span id="status" role="status"></span><button type="button" id="copy">COPYLABEL</button></header>
 <textarea id="text" readonly aria-label="TEXTLABEL">TEXT</textarea></section>
 <script>const messages=MESSAGES;const text=document.getElementById('text');document.getElementById('copy').addEventListener('click',async()=>{let ok=false;try{await navigator.clipboard.writeText(text.value);ok=true}catch(e){text.focus();text.select();try{ok=document.execCommand('copy')}catch(e){}}document.getElementById('status').textContent=ok?messages.copied:messages.failed});</script></html>"""

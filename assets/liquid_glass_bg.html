@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-theme="__THEME__">
+<meta charset="utf-8">
+<base href="about:blank?theme=__THEME__">
+<style>
+body {margin:0;overflow:hidden;pointer-events:none}
+canvas {display:block}
+</style>
+<div id="webgl-container" aria-hidden="true"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const light = new URL(document.baseURI).searchParams.get('theme') === 'light';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let scene, camera, renderer, glassMesh, glassMaterial, innerCore, lightA, lightB, ambientLight;
+    const container = document.getElementById('webgl-container');
+
+    function init3D() {
+      if (typeof THREE === 'undefined') {
+        console.error('Three.js failed to load.');
+        return;
+      }
+
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 7.2;
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.25;
+      container.appendChild(renderer.domElement);
+
+      // Studio lighting rig for liquid refraction & dispersion feel
+      ambientLight = new THREE.AmbientLight(0xffffff, light ? 1.05 : .55);
+      scene.add(ambientLight);
+
+      lightA = new THREE.PointLight(0x38bdf8, light ? 2.4 : 3.2, 25);
+      lightA.position.set(4, 3, 4);
+      scene.add(lightA);
+
+      lightB = new THREE.PointLight(0x818cf8, 2.8, 25);
+      lightB.position.set(-4, -3, 3);
+      scene.add(lightB);
+
+      const rimLight = new THREE.DirectionalLight(0xffffff, 1.4);
+      rimLight.position.set(0, 6, -4);
+      scene.add(rimLight);
+
+      // Physically-based liquid glass material
+      glassMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        metalness: 0.12,
+        roughness: 0.14,
+        transparent: true,
+        opacity: light ? .58 : .72,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        reflectivity: 0.95,
+        wireframe: false
+      });
+
+      buildGeometry();
+      window.addEventListener('resize', resize);
+      resize();
+    }
+    function buildGeometry() {
+      const geometry = new THREE.TorusKnotGeometry(1.55, .48, 128, 20, 2, 3);
+
+      glassMesh = new THREE.Mesh(geometry, glassMaterial);
+      scene.add(glassMesh);
+
+      // Subtle inner glowing liquid core for depth
+      const coreGeo = new THREE.SphereGeometry(0.68, 32, 32);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.24
+      });
+      innerCore = new THREE.Mesh(coreGeo, coreMat);
+      scene.add(innerCore);
+    }
+    function resize() {
+      if (!innerWidth || !innerHeight) return;
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(1800000/(innerWidth*innerHeight))));
+      renderer.setSize(innerWidth, innerHeight);
+      const narrow = innerWidth < 768;
+      for (const mesh of [glassMesh, innerCore]) {
+        mesh.position.x = camera.aspect * (narrow ? 1.85 : 1.95);
+        mesh.position.y = 1.76;
+        mesh.scale.setScalar(narrow ? .49 : .68);
+      }
+      renderer.render(scene,camera);
+    }
+
+    let previous = 0;
+    function animate(now) {
+      const dt = Math.min((now - previous) / 1000, .05);
+      previous = now;
+      glassMesh.rotation.y += .28 * dt;
+      glassMesh.rotation.x += .14 * dt;
+      innerCore.position.y = glassMesh.position.y = 1.76 + Math.sin(now * .00135) * .14;
+      renderer.render(scene, camera);
+    }
+    function syncMotion() {
+      renderer.setAnimationLoop(reduced.matches || document.hidden ? null : animate);
+    }
+    try {
+      init3D();
+      if (renderer) {
+        document.addEventListener('visibilitychange', syncMotion);
+        reduced.addEventListener('change', syncMotion);
+        syncMotion();
+      }
+    } catch (error) {
+      console.warn('Using the static glass gradient', error);
+    }
+</script>
+</html>
