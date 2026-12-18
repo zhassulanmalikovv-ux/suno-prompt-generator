@@ -1,0 +1,19 @@
+{
+  "name": "suno-local-studio",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit --jsx react-jsx --strict --esModuleInterop --target es2022 --moduleResolution bundler --module esnext --skipLibCheck src.tsx"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "demucs-web": "1.0.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "typescript": "5.8.3",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5"
+  }
+}
