@@ -139,6 +139,11 @@
   display:none!important;
 }
 .stApp .st-key-navigation_page [data-testid=stRadioOption] {width:100%!important;justify-content:flex-start}
+.stApp .st-key-navigation_page .stMarkdownBadge {
+  background:#d81938!important;color:white!important;border-radius:6px!important;
+  padding:2px 7px!important;margin-inline-start:5px;font:800 11px/1.4 Inter,sans-serif!important;
+  letter-spacing:.06em;vertical-align:middle;white-space:nowrap;
+}
 .stApp .st-key-navigation_page label:has(input:checked) {
   background:linear-gradient(115deg,#0ea5e95c,#8b5cf64d)!important;
   border-color:#7dd3fc99!important;

@@ -585,7 +585,7 @@ def main() -> None:
         st.markdown('<div class="studio-brand">♫ SUNO STUDIO</div>', unsafe_allow_html=True)
         pages = {
             "studio": local("♫ Студия", "♫ Студия", "♫ Studio"),
-            "audio": "♫ Music Studio",
+            "audio": "♫ Music Studio :red-badge[SOON]",
             "love": "♡ Love Story",
             "platforms": "↗ " + music_links.label("open"),
             "random": local("✧ Идея генераторы", "✧ Генератор идей", "✧ Idea generator"),
