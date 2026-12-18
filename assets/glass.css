@@ -203,3 +203,28 @@
 .stApp [data-testid=stSidebar] [data-testid=stRadioOption] {padding-inline:11px}
 .stApp [data-testid=stSidebar] [data-testid=stRadioOption] p {font-size:.91rem}
 .st-key-generate_action [data-testid=stCaptionContainer] p {margin:0!important;padding-bottom:.3rem}
+
+.stApp:has(.st-key-love_mode)::before {--orb:#ed568f}
+.stApp:has(.st-key-love_mode) .st-key-glass_background::before {--orb:#a855f7}
+.stApp:has(.st-key-love_mode) .st-key-glass_background::after {--orb:#ffb776}
+.stApp:has(.st-key-love_mode) [data-testid=stButton] button[kind=primary] {background:linear-gradient(105deg,#aa2858,#8542b0)}
+.stApp:has(.st-key-love_mode) .studio-title {letter-spacing:-.045em}
+.st-key-love_form {padding:clamp(14px,2vw,26px);background:var(--glass);border:var(--edge);border-radius:22px;backdrop-filter:var(--frost)}
+.st-key-love_mode [role=radiogroup] {gap:6px;flex-wrap:wrap}
+.st-key-love_mode [data-testid=stRadioOption] {padding:.45rem .8rem;border-radius:24px;background:var(--glass);border:var(--edge)}
+.st-key-love_mode [data-testid=stRadioOption]:has(input:checked) {background:#d7437940;border-color:#fc8eb5}
+.st-key-love_mode [data-testid=stRadioOption]>div>div:first-child:not([data-testid]) {display:none}
+.st-key-love_mode [data-testid=stRadioOption]:has(:focus-visible) {outline:2px solid var(--accent)}
+.st-key-love_form [data-testid=stText] {color:var(--ink)}
+.stApp [data-testid=stText] pre {white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:768px){
+  .st-key-love_mode [data-testid=stRadioOption] {padding:.45rem .55rem}
+  .st-key-love_mode [data-testid=stRadioOption] p {font-size:.82rem}
+}
+
+.music-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}
+.music-grid article {display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;padding:20px;background:var(--glass);border-radius:20px;border:var(--edge);box-shadow:inset 0 1px #fff3}
+.stApp .music-grid article a {color:var(--ink);font-size:1.15rem;font-weight:700;text-decoration:none}
+.stApp .music-grid article a:last-child {color:var(--accent);font-size:.85rem;font-weight:500;margin-top:auto}
+.stApp .music-grid article a:hover {text-decoration:underline}
+.music-grid small {color:var(--quiet)}

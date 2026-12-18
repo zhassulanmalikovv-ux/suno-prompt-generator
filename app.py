@@ -1,6 +1,8 @@
 """Generate copy-ready Suno prompts using multiple providers and Streamlit secrets."""
 
 import json
+import love_story
+import music_links
 import time
 import uuid
 from streamlit.components.v2 import component
@@ -54,12 +56,13 @@ library = component("suno_local_library",
 
 def render_glass(light: bool) -> None:
     theme = "light" if light else "dark"
+    romantic = st.session_state.get("navigation_page") == "love"
     st.markdown(studio_css(STUDIO_CSS.replace("__THEME__", theme)), unsafe_allow_html=True)
     with st.container(key="glass_background"):
         if st.session_state.get("lite"):
             st.empty()
             return
-        components.html(SCENE.replace("__THEME__", theme), height=0, scrolling=False, tab_index=-1)
+        components.html(SCENE.replace("__THEME__", theme).replace("__LOVE__", str(romantic).lower()), height=0, scrolling=False, tab_index=-1)
 
 
 SYSTEM_PROMPT = """You are a professional songwriter and Suno AI prompt designer.
@@ -531,15 +534,18 @@ def remember(result, section):
 
 def show_library(section):
     state = st.session_state
-    if section == "studio" and state.get("fresh_" + section):
+    if section in ("studio", "love") and state.get("fresh_" + section):
         st.html("""<script>
         requestAnimationFrame(() => document.querySelector('.st-key-result_anchor')?.scrollIntoView({block:'start'}));
         </script>""", unsafe_allow_javascript=True)
     event = library(key="_library_" + section, on_open_change=lambda: None,
-                    data={"item": state.get("item_" + section), "lang": locale(),
+                    data={"platforms": music_links.choices(), "love": section == "love", "item": state.get("item_" + section), "lang": locale(),
                           "fresh": state.pop("fresh_" + section, False), "favorites": section=="favorites"})
     opened = getattr(event, "open", None)
     if isinstance(opened, dict) and all(isinstance(opened.get(k), str) for k in ("lyrics", "style")):
+        if section == "love" and opened.get("chorus"):
+            state["love_chorus_draft"] = {"lyrics": opened["lyrics"][:12000], "style": opened["style"][:900]}
+            return
         change = str(opened.get("change", ""))[:100]
         state["pending_import"] = {"lyrics": opened["lyrics"][:12000], "style": opened["style"][:900],
                                    "change": change}
@@ -579,6 +585,8 @@ def main() -> None:
         st.markdown('<div class="studio-brand">♫ SUNO STUDIO</div>', unsafe_allow_html=True)
         pages = {
             "studio": local("♫ Студия", "♫ Студия", "♫ Studio"),
+            "love": "♡ Love Story",
+            "platforms": "↗ " + music_links.label("open"),
             "random": local("✧ Идея генераторы", "✧ Генератор идей", "✧ Idea generator"),
             "daily": local("✦ Күннің промпттары", "✦ Промпты дня", "✦ Daily prompts"),
             "charts": local("↗ Чарттар", "↗ Чарты", "↗ Charts"),
@@ -765,6 +773,10 @@ def main() -> None:
             with st.container(key="result_anchor"):
                 st.subheader(local("Нәтиже", "Результат", "Result"))
             show_library("studio")
+    elif page == "platforms":
+        music_links.render(local)
+    elif page == "love":
+        love_story.render(complete, configured_providers, provider_notice, remember, show_library)
     elif page == "random":
         render_randomizer()
     elif page == "daily":

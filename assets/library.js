@@ -44,10 +44,10 @@ export default function ({data, parentElement, setTriggerValue}) {
   if (item) {
     const existing = rows.find(x => x.id === item.id);
     if (existing) item = existing;
-    else if (enabled && data.fresh) save(item);
+    else if (!data.love && enabled && data.fresh) save(item);
   }
   function download(x) {
-    const blob = new Blob(["\ufeffStyle of Music\n",x.style,"\n\nLyrics\n",x.lyrics],{type:"text/plain;charset=utf-8"});
+    const blob = new Blob(["\ufeffStyle of Music\n",x.style,"\n\nLyrics\n",x.lyrics,x.extra ? "\n\n"+x.extra : ""],{type:"text/plain;charset=utf-8"});
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "Suno-"+x.id+".txt";
@@ -97,6 +97,15 @@ export default function ({data, parentElement, setTriggerValue}) {
       }
     },tools,"accent");
     action("↓ TXT",()=>download(draft()),tools);
+    if (data.love) {
+      action(tr("Қайырманы өзгерту","Изменить припев","Change chorus"),()=>{
+        const v = draft();
+        if (!v.style || v.style.length>900 || v.lyrics.length>12000) {
+          feedback.textContent=tr("Стиль 1–900, мәтін ≤ 12 000","Стиль 1–900, текст ≤ 12 000","Style 1–900, lyrics ≤ 12,000");return;
+        }
+        setTriggerValue("open",{chorus:true,style:v.style,lyrics:v.lyrics});
+      },tools);
+    }
     const changes = add("div","",editor,"bar");
     const request = add("input","",changes,"request");
     request.placeholder=tr("Қалай өзгертеміз?", "Что изменить?", "What should change?");
@@ -113,8 +122,16 @@ export default function ({data, parentElement, setTriggerValue}) {
       if(v.lyrics.length>12000 || v.style.length>900){feedback.textContent=tr("Стиль ≤ 900, мәтін ≤ 12 000","Стиль ≤ 900, текст ≤ 12 000","Style ≤ 900, lyrics ≤ 12,000");return;}
       setTriggerValue("open",{style:v.style,lyrics:v.lyrics,change:request.value.trim()});
     },changes,"accent");
-    const suno = add("a","Suno ↗",tools);
-    suno.href="https://suno.com/create"; suno.target="_blank"; suno.rel="noopener noreferrer";
+    const select = add("select","",tools);
+    select.setAttribute("aria-label",tr("Музыка платформасы","Музыкальная платформа","Music platform"));
+    for(const site of data.platforms) add("option",site.name,select).value=site.url;
+    const go = add("a",tr("Ашу ↗","Открыть ↗","Open ↗"),tools);
+    go.target="_blank"; go.rel="noopener noreferrer";
+    go.href=select.value;
+    select.onchange=()=>{go.href=select.value;};
+    add("small",tr("Стиль мен мәтінді көшіріп, таңдаған сайтқа қойыңыз.",
+                   "Скопируйте стиль и текст и вставьте на выбранном сайте.",
+                   "Copy your style and lyrics, then paste them on the selected site."),editor);
     add("small",tr("Басқа бетке өтпес бұрын түзетулерді сақтаңыз.","Сохраните правки перед переходом.","Save edits before leaving."),editor);
   }
   function star(x,btn) {
@@ -137,6 +154,11 @@ export default function ({data, parentElement, setTriggerValue}) {
       favorite(x,line);
       const info=add("div","",line,"info");
       add("strong",x.style.slice(0,78),info);
+      if(x.extra){
+        const detail=add("details","",info);
+        add("summary","Love Story",detail);
+        add("pre",x.extra,detail);
+      }
       add("small",new Date(x.time).toLocaleString()+" · "+x.provider,info);
       action(tr("Өңдеу","Изменить","Edit"),()=>{edit(x);editor.scrollIntoView({block:"center"});},line);
       action("TXT",()=>download(x),line);
@@ -169,5 +191,5 @@ export default function ({data, parentElement, setTriggerValue}) {
     check.onchange=()=>{try{localStorage.setItem(key+".off",check.checked?"0":"1");}catch{warn();}};
     list();
   }
-  status.textContent=tr("Бұл браузерде 30 нұсқа және 30 таңдаулыға дейін сақталады.","В этом браузере хранится до 30 версий и 30 избранных.","This browser stores up to 30 recent versions and 30 favorites.");
+  status.textContent=data.love ? tr("Тек «Сақтау» немесе ☆ бассаңыз, осы браузерге сақталады.","Сохранение в браузере только по кнопке сохранения или ☆.","Saved to this browser only with Save version or ☆.") : tr("Бұл браузерде 30 нұсқа және 30 таңдаулыға дейін сақталады.","В этом браузере хранится до 30 версий и 30 избранных.","This browser stores up to 30 recent versions and 30 favorites.");
 }

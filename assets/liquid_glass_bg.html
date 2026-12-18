@@ -11,6 +11,7 @@ canvas {position:absolute;transform:translateX(-50%);top:0;left:83%}
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
+const romantic = __LOVE__;
 const light = new URL(document.baseURI).searchParams.get('theme') === 'light';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -57,7 +58,7 @@ function start() {
   const environment = studioMap(renderer);
   scene.environment = environment.texture;
   const material = new THREE.MeshPhysicalMaterial({
-    color:0xa5f3fc, metalness:0.1, roughness:0.05, transmission:0.92,
+    color:romantic ? 0xffc4da : 0xa5f3fc, metalness:0.1, roughness:0.05, transmission:0.92,
     transparent:true, opacity:0.85, clearcoat:1.0, clearcoatRoughness:0.05,
     ior:1.5, thickness:2.0, envMapIntensity:2.0
   });
@@ -75,10 +76,22 @@ function start() {
       gl_FragColor.a = clamp(.36 + edge + .23 * length(outgoingLight), .36, .98);
     `);
   };
-  const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.55, .48, 192, 36, 2, 3), material);
+  const knot = new THREE.Group();
+  if (romantic) {
+    const band = new THREE.TorusGeometry(1.28, .29, 24, 96);
+    for (const side of [-1, 1]) {
+      const ring = new THREE.Mesh(band, material);
+      ring.position.x = side * .92;
+      ring.position.z = side * .16;
+      ring.rotation.x = side * .57;
+      knot.add(ring);
+    }
+  } else {
+    knot.add(new THREE.Mesh(new THREE.TorusKnotGeometry(1.55, .48, 192, 36, 2, 3), material));
+  }
   knot.rotation.set(.34, -.23, -.36);
   scene.add(knot);
-  const cyan = new THREE.PointLight('#38bdf8', 5);
+  const cyan = new THREE.PointLight(romantic ? '#ffb379' : '#38bdf8', 5);
   const violet = new THREE.PointLight('#a855f7', 5);
   const pink = new THREE.PointLight('#ec4899', 3);
   cyan.position.set(-1.7, 1.7, 1.8);
@@ -98,8 +111,8 @@ function start() {
   function animate(now) {
     phase += Math.min((now - previous) / 1000, .05);
     previous = now;
-    knot.rotation.y = -.23 + phase * .23;
-    knot.rotation.x = .34 + phase * .12;
+    knot.rotation.y = romantic ? .36 * Math.sin(phase*.45) : -.23 + phase * .23;
+    knot.rotation.x = romantic ? .15 * Math.cos(phase*.35) : .34 + phase * .12;
     knot.position.y = Math.sin(phase * 1.25) * .09;
     renderer.render(scene, camera);
   }
