@@ -10,7 +10,7 @@
 
   color-scheme:__THEME__!important;
   --edge:1px solid rgba(255,255,255,.18);
-  --frost:blur(22px) saturate(180%);
+  --frost:blur(28px) saturate(190%);
   --text-color:var(--ink);
   --background-color:var(--sky);
   --secondary-background-color:var(--field);
@@ -27,8 +27,7 @@
 }
 .stApp {
   isolation:isolate;
-  background:radial-gradient(ellipse at 85% 20%,#38bdf844,transparent 48%),
-    radial-gradient(ellipse at 17% 84%,#6366f143,transparent 54%),var(--sky);
+  background:var(--sky);
   color:var(--ink);
 }
 .stApp [data-testid="stAppViewContainer"],.stApp [data-testid="stMain"] {background:transparent}
@@ -108,3 +107,54 @@
 .stApp div:has(> input[role=combobox],> textarea):focus-within {outline:2px solid var(--accent)}
 .stApp [data-testid=stCaptionContainer] {opacity:1!important;color:var(--quiet)!important}
 [data-testid=stExpandSidebarButton] {min-width:40px;min-height:40px}
+/* Three independent layers behind the controls. */
+.stApp::before,.st-key-glass_background::before,.st-key-glass_background::after {
+  content:"";position:fixed;width:65vmax;height:65vmax;border-radius:50%;
+  background:radial-gradient(circle,var(--orb) 0 32%,transparent 72%);
+  opacity:.35;filter:blur(120px);pointer-events:none;z-index:-2;
+  animation:drift 24s ease-in-out infinite alternate;
+}
+.stApp::before {--orb:#0ea5e9;left:-20vmax;top:-23vmax}
+.st-key-glass_background::before {--orb:#6366f1;left:10vw;bottom:-34vmax;animation-duration:32s}
+.st-key-glass_background::after {--orb:#a855f7;right:-22vmax;top:-8vmax;animation-delay:-14s}
+@keyframes drift {
+  from {transform:translate3d(-4vw,-4vh,0)}
+  to {transform:translate3d(7vw,9vh,0)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .stApp::before,.st-key-glass_background::before,.st-key-glass_background::after {animation:none}
+}
+.stApp :is([data-testid=stSidebar],[data-testid=stForm],[data-testid=stExpander] details,
+  [data-testid=stVerticalBlockBorderWrapper],[data-testid=stVerticalBlock][data-border=true],
+  .st-key-lyrics_card,.st-key-settings_card,.st-key-style_result,.st-key-lyrics_result,
+  [data-testid=stFileUploaderDropzone],div:has(> input[role=combobox],> textarea,> input[type=text],> input[type=number]),
+  .st-key-navigation_page label:has(input[type=radio])) {
+  background:rgba(255,255,255,.04)!important;
+  backdrop-filter:blur(28px) saturate(190%)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(190%)!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  border-radius:22px!important;
+  box-shadow:0 12px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)!important;
+}
+.stApp .st-key-navigation_page [role=radiogroup] {gap:10px;align-items:stretch;width:100%!important}
+.stApp .st-key-navigation_page label:has(input[type=radio]) {
+  position:relative;display:flex;align-items:center;min-height:44px;margin:0;
+  padding:8px 16px;cursor:pointer;transition:background .2s;
+}
+.stApp .st-key-navigation_page [data-testid=stRadioOption] > div > div:first-child:not([data-testid]) {
+  display:none!important;
+}
+.stApp .st-key-navigation_page [data-testid=stRadioOption] {width:100%!important;justify-content:flex-start}
+.stApp .st-key-navigation_page label:has(input:checked) {
+  background:linear-gradient(115deg,#0ea5e95c,#8b5cf64d)!important;
+  border-color:#7dd3fc99!important;
+}
+.stApp .st-key-navigation_page label:has(input:focus-visible) {outline:2px solid var(--accent)}
+.stApp .st-key-navigation_page label:hover {background:#ffffff20!important}
+@media(max-width:768px) {
+  .stApp [data-testid=stSidebar]::before {content:"";position:absolute;inset:0;background:var(--sky);opacity:.85;z-index:-1}
+  .studio-hero-copy {background:transparent;backdrop-filter:none;border:0;padding:0}
+  .stApp h1.studio-title {max-width:65%}
+  .studio-topline .studio-brand {font-size:.86rem}
+  .studio-hero .studio-eyebrow {font-size:.62rem}
+}

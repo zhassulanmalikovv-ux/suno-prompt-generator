@@ -4,119 +4,115 @@
 <base href="about:blank?theme=__THEME__">
 <style>
 body {margin:0;overflow:hidden;pointer-events:none}
-canvas {display:block}
+canvas {position:absolute;transform:translateX(-50%);top:3vh;left:80%}
+@media(max-width:768px) {canvas {left:78%;top:4vh}}
 </style>
-<div id="webgl-container" aria-hidden="true"></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+<body aria-hidden="true">
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+
 const light = new URL(document.baseURI).searchParams.get('theme') === 'light';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let scene, camera, renderer, glassMesh, glassMaterial, innerCore, lightA, lightB, ambientLight;
-    const container = document.getElementById('webgl-container');
 
-    function init3D() {
-      if (typeof THREE === 'undefined') {
-        console.error('Three.js failed to load.');
-        return;
+// HDR studio panorama. Narrow softboxes give the curved edges crisp reflections.
+function studioMap(renderer) {
+  const width = 512, height = 256;
+  const pixels = new Float32Array(width * height * 4);
+  const bands = [
+    [.09, .018, .40, [3, 9, 14]],
+    [.27, .006, .58, [14, 17, 20]],
+    [.47, .032, .44, [4, 1, 10]],
+    [.68, .012, .53, [10, 2, 6]],
+    [.84, .007, .50, [6, 12, 15]]
+  ];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const u = x / width, v = y / height;
+      const i = (y * width + x) * 4;
+      const sky = .025 + .16 * v;
+      pixels.set([sky * .5, sky, sky * 2, 1], i);
+      for (const [center, spread, offset, rgb] of bands) {
+        const glow = Math.exp(-(((u - center) / spread) ** 2 + ((v - offset) / .19) ** 2));
+        for (let c = 0; c < 3; c++) pixels[i+c] += glow * rgb[c];
       }
-
-      scene = new THREE.Scene();
-
-      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-      camera.position.z = 7.2;
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-      renderer.setSize(window.innerWidth, window.innerHeight);
-
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.25;
-      container.appendChild(renderer.domElement);
-
-      // Studio lighting rig for liquid refraction & dispersion feel
-      ambientLight = new THREE.AmbientLight(0xffffff, light ? 1.05 : .55);
-      scene.add(ambientLight);
-
-      lightA = new THREE.PointLight(0x38bdf8, light ? 2.4 : 3.2, 25);
-      lightA.position.set(4, 3, 4);
-      scene.add(lightA);
-
-      lightB = new THREE.PointLight(0x818cf8, 2.8, 25);
-      lightB.position.set(-4, -3, 3);
-      scene.add(lightB);
-
-      const rimLight = new THREE.DirectionalLight(0xffffff, 1.4);
-      rimLight.position.set(0, 6, -4);
-      scene.add(rimLight);
-
-      // Physically-based liquid glass material
-      glassMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        metalness: 0.12,
-        roughness: 0.14,
-        transparent: true,
-        opacity: light ? .58 : .72,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-        reflectivity: 0.95,
-        wireframe: false
-      });
-
-      buildGeometry();
-      window.addEventListener('resize', resize);
-      resize();
     }
-    function buildGeometry() {
-      const geometry = new THREE.TorusKnotGeometry(1.55, .48, 128, 20, 2, 3);
+  }
+  const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat, THREE.FloatType);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.needsUpdate = true;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromEquirectangular(texture);
+  pmrem.dispose();
+  texture.dispose();
+  return target;
+}
 
-      glassMesh = new THREE.Mesh(geometry, glassMaterial);
-      scene.add(glassMesh);
+function start() {
+  const renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = light ? .74 : .94;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, .1, 30);
+  camera.position.z = 8.5;
+  const environment = studioMap(renderer);
+  scene.environment = environment.texture;
+  const material = new THREE.MeshPhysicalMaterial({
+    color:0xa5f3fc, metalness:0.1, roughness:0.05, transmission:0.92,
+    transparent:true, opacity:0.85, clearcoat:1.0, clearcoatRoughness:0.05,
+    ior:1.5, thickness:2.0, envMapIntensity:2.0
+  });
+  // The transparent iframe cannot sample the page behind it. Refract the
+  // studio panorama through the surface, letting the CSS orbs show through.
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 viewRay = normalize(vViewPosition);
+      float edge = pow(1.0 - clamp(dot(normal, viewRay), 0.0, 1.0), 2.0);
+      vec3 through = inverseTransformDirection(refract(-viewRay, normal, 1.0 / 1.5), viewMatrix);
+      vec3 ribbon = textureCubeUV(envMap, through, 0.08).rgb;
+      outgoingLight = outgoingLight * (0.32 + edge) + ribbon * 0.48;
+      outgoingLight += edge * mix(vec3(.06,.75,1.), vec3(.67,.08,1.), normal.x*.5+.5);
+      #include <opaque_fragment>
+      gl_FragColor.a = clamp(.36 + edge + .23 * length(outgoingLight), .36, .98);
+    `);
+  };
+  const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.55, .48, 192, 36, 2, 3), material);
+  knot.rotation.set(.34, -.23, -.36);
+  scene.add(knot);
+  const cyan = new THREE.PointLight('#38bdf8', 5);
+  const violet = new THREE.PointLight('#a855f7', 5);
+  const pink = new THREE.PointLight('#ec4899', 3);
+  cyan.position.set(-1.7, 1.7, 1.8);
+  violet.position.set(2, -.6, 1.6);
+  pink.position.set(-.6, -2, .8);
+  scene.add(cyan, violet, pink);
+  document.body.appendChild(renderer.domElement);
 
-      // Subtle inner glowing liquid core for depth
-      const coreGeo = new THREE.SphereGeometry(0.68, 32, 32);
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        transparent: true,
-        opacity: 0.24
-      });
-      innerCore = new THREE.Mesh(coreGeo, coreMat);
-      scene.add(innerCore);
-    }
-    function resize() {
-      if (!innerWidth || !innerHeight) return;
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(1800000/(innerWidth*innerHeight))));
-      renderer.setSize(innerWidth, innerHeight);
-      const narrow = innerWidth < 768;
-      for (const mesh of [glassMesh, innerCore]) {
-        mesh.position.x = camera.aspect * (narrow ? 1.85 : 1.95);
-        mesh.position.y = 1.76;
-        mesh.scale.setScalar(narrow ? .49 : .68);
-      }
-      renderer.render(scene,camera);
-    }
-
-    let previous = 0;
-    function animate(now) {
-      const dt = Math.min((now - previous) / 1000, .05);
-      previous = now;
-      glassMesh.rotation.y += .28 * dt;
-      glassMesh.rotation.x += .14 * dt;
-      innerCore.position.y = glassMesh.position.y = 1.76 + Math.sin(now * .00135) * .14;
-      renderer.render(scene, camera);
-    }
-    function syncMotion() {
-      renderer.setAnimationLoop(reduced.matches || document.hidden ? null : animate);
-    }
-    try {
-      init3D();
-      if (renderer) {
-        document.addEventListener('visibilitychange', syncMotion);
-        reduced.addEventListener('change', syncMotion);
-        syncMotion();
-      }
-    } catch (error) {
-      console.warn('Using the static glass gradient', error);
-    }
+  // Only rasterize the square around the knot, leaving the iframe full-screen.
+  function resize() {
+    const size = Math.max(1, Math.round(Math.min(innerWidth * (innerWidth <= 768 ? .43 : .35), innerHeight * .49, 410)));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 850 / size));
+    renderer.setSize(size, size);
+    renderer.render(scene, camera);
+  }
+  let previous = 0, phase = 0;
+  function animate(now) {
+    phase += Math.min((now - previous) / 1000, .05);
+    previous = now;
+    knot.rotation.y = -.23 + phase * .23;
+    knot.rotation.x = .34 + phase * .12;
+    knot.position.y = Math.sin(phase * 1.25) * .09;
+    renderer.render(scene, camera);
+  }
+  function syncMotion() {
+    renderer.setAnimationLoop(reduced.matches || document.hidden ? null : animate);
+  }
+  resize();
+  addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', syncMotion);
+  reduced.addEventListener('change', syncMotion);
+  syncMotion();
+}
+try { start(); } catch (error) { console.warn('Using CSS orbs only', error); }
 </script>
+</body>
 </html>
