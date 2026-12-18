@@ -585,7 +585,6 @@ def main() -> None:
         st.markdown('<div class="studio-brand">♫ SUNO STUDIO</div>', unsafe_allow_html=True)
         pages = {
             "studio": local("♫ Студия", "♫ Студия", "♫ Studio"),
-            "audio": "♫ Music Studio :red-badge[SOON]",
             "love": "♡ Love Story",
             "platforms": "↗ " + music_links.label("open"),
             "random": local("✧ Идея генераторы", "✧ Генератор идей", "✧ Idea generator"),
@@ -594,22 +593,18 @@ def main() -> None:
             "history": local("◷ Тарих", "◷ История", "◷ History"),
             "favorites": local("★ Таңдаулылар", "★ Избранное", "★ Favorites"),
         }
-        page = st.radio(local("Бөлімдер", "Разделы", "Pages"), list(pages), format_func=pages.get,
-                        key="navigation_page", label_visibility="collapsed")
+        if st.session_state.get("navigation_page") == "audio":
+            st.session_state["navigation_page"] = "studio"
+        with st.container(key="page_menu"):
+            page = st.radio(local("Бөлімдер", "Разделы", "Pages"), list(pages), format_func=pages.get,
+                            key="navigation_page", label_visibility="collapsed")
+            st.markdown('<div class="studio-soon" role="button" aria-disabled="true">♫ Music Studio <span>SOON</span></div>',
+                        unsafe_allow_html=True)
         st.selectbox(local("Интерфейс тілі", "Язык интерфейса", "Interface language"), list(LANGUAGE_NAMES),
                      format_func=LANGUAGE_NAMES.get, key="ui_language", on_change=language_changed, placeholder=t("Таңдаңыз"))
         st.toggle(local("Жеңіл режим", "Лёгкий режим", "Lite mode"), key="lite")
         light = st.toggle("Crystal Light" if st.session_state.get("light_mode") else "Dark Obsidian", key="light_mode")
-        if page != "audio":
-            st.selectbox("AI", ["Auto", *PROVIDERS], key="ai_provider")
-    if page == "audio":
-        theme = "light" if light else "dark"
-        st.markdown(studio_css(STUDIO_CSS.replace("__THEME__", theme)), unsafe_allow_html=True)
-        folder = Path(__file__).parent / "studio"
-        daw = component("suno_audio_studio", js=(folder / "studio.js").read_text(encoding="utf8"),
-                        css=(folder / "studio.css").read_text(encoding="utf-8-sig"))
-        daw(key="_audio_daw", data={"lang": locale(), "light": light})
-        return
+        st.selectbox("AI", ["Auto", *PROVIDERS], key="ai_provider")
     render_glass(light)
     if "pending_import" in st.session_state:
         st.html("""<script>document.querySelector('[data-testid="stMain"]')?.scrollTo(0,0)</script>""",
