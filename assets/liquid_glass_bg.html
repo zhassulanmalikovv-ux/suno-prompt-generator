@@ -4,8 +4,8 @@
 <base href="about:blank?theme=__THEME__">
 <style>
 body {margin:0;overflow:hidden;pointer-events:none}
-canvas {position:absolute;transform:translateX(-50%);top:3vh;left:80%}
-@media(max-width:768px) {canvas {left:78%;top:4vh}}
+canvas {position:absolute;transform:translateX(-50%);top:0;left:83%}
+@media(max-width:768px) {canvas {left:85%;top:0}}
 </style>
 <body aria-hidden="true">
 <script type="module">
@@ -89,7 +89,7 @@ function start() {
 
   // Only rasterize the square around the knot, leaving the iframe full-screen.
   function resize() {
-    const size = Math.max(1, Math.round(Math.min(innerWidth * (innerWidth <= 768 ? .43 : .35), innerHeight * .49, 410)));
+    const size = Math.max(1, Math.round(Math.min(innerWidth * (innerWidth <= 768 ? .29 : .22), innerHeight * .28, 184)));
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 850 / size));
     renderer.setSize(size, size);
     renderer.render(scene, camera);

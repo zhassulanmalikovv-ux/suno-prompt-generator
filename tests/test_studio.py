@@ -29,8 +29,37 @@ class StudioTests(unittest.TestCase):
         for page in ('random', 'daily', 'charts', 'studio'):
             app.radio(key='navigation_page').set_value(page).run()
             self.assertFalse(app.exception)
-            self.assertTrue(app.expander)
+            self.assertTrue(app.radio)
         self.assertEqual(app.text_area(key='lyrics_source').value, 'Менің әнім')
+
+    def test_modes_and_instrumental(self):
+        app = AppTest.from_file(str(ROOT / 'app.py'), default_timeout=30).run()
+        self.assertEqual(app.radio(key='studio_mode').value, 'simple')
+        app.radio(key='studio_mode').set_value('PRO').run()
+        select(app, 'output_language').set_value('__other__').run()
+        app.text_input(key='custom_language').set_value('Turkish').run()
+        select(app, 'output_language').set_value('Қазақша').run()
+        select(app, 'voice_type').set_value('Дауыссыз').run()
+        self.assertFalse(app.exception)
+        self.assertFalse(any(x.key in ('voice_details', 'custom_language') for x in app.text_input))
+        app.secrets['GEMINI_API_KEY'] = 'local-test'
+        app.text_area(key='lyrics_source').set_value('Жаңа күн').run()
+        with patch('httpx.post', return_value=httpx.Response(200, json={
+                "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(
+                {"style_prompt":"Piano solo","structure_lyrics":"[Instrumental]"})}}]})) as post:
+            app.button(key='generate_prompt').click().run()
+        self.assertFalse(app.exception)
+        spec = json.loads(post.call_args.kwargs['json']['messages'][1]['content'])
+        self.assertNotIn('voice_details', spec)
+        controls = spec['studio_controls']
+        self.assertTrue(controls['instrumental'])
+        self.assertEqual(controls['output_language'], 'Kazakh')
+        for key in ('delivery','autotune','backing_vocals','voice_range','voice_timbres','vocal_placement'):
+            self.assertNotIn(key, controls)
+        self.assertEqual(app.session_state['item_studio']['provider'], 'Gemini')
+        app.text_area(key='lyrics_source').set_value('').run()
+        app.button(key='generate_prompt').click().run()
+        self.assertEqual(app.session_state['suno_result']['style_prompt'], 'Piano solo')
 
     def test_artist_presets(self):
         from presets import PRESETS, preset_settings
@@ -103,6 +132,7 @@ class StudioTests(unittest.TestCase):
     def test_reactive_studio_and_groq_payload(self):
         app = AppTest.from_file(str(ROOT / 'app.py'), default_timeout=30).run()
         self.assertFalse(app.exception)
+        app.radio(key='studio_mode').set_value('PRO').run()
         select(app, 'genre_family').set_value('Trap').run()
         self.assertIn('Melodic trap', GENRE_GROUPS[app.session_state['genre_family']])
         self.assertGreater(len(select(app, 'region_Trap').options), 2)
@@ -154,14 +184,14 @@ class StudioTests(unittest.TestCase):
         self.assertIn('Bebop', GENRE_GROUPS[app.session_state['genre_family']])
         self.assertEqual(app.session_state['suno_result'], output)
         self.assertTrue(app.info)
-        # A failed request clears stale output and produces actionable diagnostics.
+        # Failed requests keep the last usable result.
         def unavailable(request):
             return httpx.Response(403, json={'error': {'code': 'model_not_found'}})
         with patch('groq.Groq', side_effect=lambda **kwargs: Groq(**kwargs,
                 http_client=httpx.Client(transport=httpx.MockTransport(unavailable)))):
             app.button(key='generate_prompt').click().run()
         self.assertFalse(app.exception)
-        self.assertNotIn('suno_result', app.session_state)
+        self.assertEqual(app.session_state['suno_result'], output)
         self.assertIn('HTTP 403', app.error[0].value)
 
 

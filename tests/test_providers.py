@@ -36,3 +36,24 @@ class ProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^Gemini HTTP 429$"):
             self.request()
         post.assert_called_once()
+
+    def test_session_limit(self):
+        for _ in range(5):
+            app.reserve_request()
+        with self.assertRaises(ValueError):
+            app.reserve_request()
+
+    @patch("app.httpx.post")
+    def test_invalid_json_uses_next_provider(self, post):
+        from unittest.mock import Mock
+        import json
+        self.ui.empty = Mock()
+        del self.ui.secrets["GROQ_API_KEY"]
+        good = {"style_prompt": "Dombra", "structure_lyrics": "[Verse]\\nSong"}
+        post.side_effect = [httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": value}}]})
+            for value in ("bad", json.dumps(good))]
+        result = app.generate_prompt(app.configured_providers(), "Song", "Jazz", "Soft", "Tenor", False)
+        self.assertEqual(result["style_prompt"], "Dombra")
+        self.assertEqual(self.ui.session_state["last_ai"], "OpenRouter")
+        self.assertEqual(post.call_count, 2)
